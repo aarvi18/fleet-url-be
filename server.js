@@ -1,28 +1,49 @@
-require('dotenv').config()
-const mongoose = require('mongoose')
-const cors = require('cors')
-const express = require('express')
-const app = express()
+require("dotenv").config();
 
-const indexRouter = require('./routes/index')
+const express = require("express");
+const cors = require("cors");
 
-const PORT = process.env.PORT || 5000
+const app = express();
 
+const indexRouter = require("./routes");
 
-app.get('/test', (req, res) => {
-    res.send('test route')
-})
+const PORT = process.env.PORT || 5000;
 
-// Enable CORS for all origins
-app.use(cors())
-app.use(express.json())
-app.use('/', indexRouter)
+// Middlewares
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-mongoose.connect(process.env.DATABASE_URL, {
-    useNewUrlParser: true, useUnifiedTopology: true
-})
-.then(() => console.log('Database connection successfull'))
-.catch((err) => console.log('error in db connection', err));
+// Health Check
+app.get("/health", (req, res) => {
+  return res.status(200).json({
+    success: true,
+    message: "Fleet URL API is running 🚀",
+    timestamp: new Date(),
+  });
+});
 
+// API Routes
+app.use("/", indexRouter);
 
-app.listen(PORT, () => { console.log(`Server running on ${PORT}`) })
+// 404 Handler
+app.use((req, res) => {
+  return res.status(404).json({
+    success: false,
+    message: "Route not found",
+  });
+});
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+  console.error(err);
+
+  return res.status(500).json({
+    success: false,
+    message: "Internal Server Error",
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
+});

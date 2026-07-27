@@ -1,21 +1,24 @@
-const dotenv = require('dotenv')
-dotenv.config({ path: '../.env' })
-const express = require('express')
-const router = express.Router()
-const urlController = require('../controllers/url') 
+const express = require("express");
 
+const router = express.Router();
 
-// create short url
-router.post('/', urlController.createShortUrl)
+const urlController = require("../controllers/url");
 
-// find and redirect to original url
-router.get('/:shortUrlId', urlController.redirectToOriginalUrl)
+// Health Check
+router.get("/", (req, res) => {
+  return res.json({
+    success: true,
+    message: "Fleet URL API is running 🚀",
+  });
+});
 
-// delete single url
-router.delete('/', urlController.deleteUrl)
+// Create Short URL
+router.post("/", urlController.createShortUrl);
 
-router.get('/', (req, res) => {
-    res.json({message: 'Success'})
-})
+// Redirect Short URL
+router.get("/:shortUrlId", urlController.redirectToOriginalUrl);
 
-module.exports = router
+// Delete URL
+router.delete("/", urlController.deleteUrl);
+
+module.exports = router;
