@@ -1,12 +1,24 @@
-const {nanoid} = require('nanoid')
-const Url = require('../models/Url')
+const { nanoid } = require("nanoid");
+const prisma = require("../config/prisma");
 
-module.exports = async () => {
-    let urlId = nanoid(6)
-    while(true) {
-        const urlObject = await Url.findOne({urlId})
-        if(!urlObject) break;
-        urlId = nanoid(6)
+async function generateUniqueId() {
+  let shortUrlId;
+
+  while (true) {
+    shortUrlId = nanoid(6);
+
+    const existing = await prisma.url.findUnique({
+      where: {
+        shortUrlId,
+      },
+    });
+
+    if (!existing) {
+      break;
     }
-    return urlId
+  }
+
+  return shortUrlId;
 }
+
+module.exports = generateUniqueId;

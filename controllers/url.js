@@ -1,89 +1,124 @@
-const Url = require('../models/Url')
-const validateUrl = require('../utils/validateUrl')
-const generateUniqueId = require('../utils/generateUniqueId')
+const prisma = require("../config/prisma");
+const validateUrl = require("../utils/validateUrl");
+const generateUniqueId = require("../utils/generateUniqueId");
 
 async function createShortUrl(req, res) {
-    const { url } = req.body
-    const clientUrl = process.env.BASE_URL
+  const { url } = req.body;
+  const clientUrl = process.env.BASE_URL;
 
-    // checking if the url is valid or not
-    if(!validateUrl(url)) {
-        res.status(400).json({message: 'Invalid URL'})
-        return
-    }
-    
-    try {
-        // checking if original url is already present
-        const urlDoc = await Url.findOne({ url })
-        if(urlDoc) {
-            const shortUrl = `${clientUrl}/${urlDoc.shortUrlId}`
-            res.status(200).json({shortUrl: shortUrl, clicks: urlDoc.clicks})
-            console.log('Url already present', shortUrl)
-            return
-        }
-    
-        // creating short url using nanoid
-        const shortUrlId = await generateUniqueId()
+  if (!validateUrl(url)) {
+    return res.status(400).json({
+      message: "Invalid URL",
+    });
+  }
 
-        const newUrlDoc = new Url({
-            url,
-            shortUrlId,
-            date: new Date()
-        })
-        await newUrlDoc.save()
-        
-        const shortUrl = `${clientUrl}/${shortUrlId}`
-        res.status(200).json({shortUrl: shortUrl, clicks: 0})    
+  try {
+    // Check if URL already exists
+    const existingUrl = await prisma.url.findFirst({
+      where: {
+        url,
+      },
+    });
+
+    if (existingUrl) {
+      return res.status(200).json({
+        shortUrl: `${clientUrl}/${existingUrl.shortUrlId}`,
+        clicks: existingUrl.clicks,
+      });
     }
-    catch(err) {
-        console.log(err)
-        res.status(500).json({message: 'Server Error'})
-    }
+
+    // Generate short code
+    const shortUrlId = await generateUniqueId();
+
+    // Save URL
+    const newUrl = await prisma.url.create({
+      data: {
+        url,
+        shortUrlId,
+      },
+    });
+
+    return res.status(201).json({
+      shortUrl: `${clientUrl}/${newUrl.shortUrlId}`,
+      clicks: newUrl.clicks,
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Server Error",
+    });
+  }
 }
-
 
 async function redirectToOriginalUrl(req, res) {
-    const { shortUrlId } = req.params
+  const { shortUrlId } = req.params;
 
-    try {
-        const urlDoc = await Url.findOne({shortUrlId})
-        // checking if short url is present
-        if(urlDoc === null) {
-            res.status(404).json({message: 'No Url found'})
-            return
-        } 
+  try {
+    const urlDoc = await prisma.url.findUnique({
+      where: {
+        shortUrlId,
+      },
+    });
 
-        // $inc increase the clicks by 1
-        await Url.findByIdAndUpdate(urlDoc._id, { $inc: { "clicks" : 1 } })
-        // redirect to the original url
-        return res.status(200).redirect(urlDoc.url)
+    if (!urlDoc) {
+      return res.status(404).json({
+        message: "No URL Found",
+      });
     }
-    catch(err) {
-        console.log(err)
-        res.status(500).json('Server Error')
-    }
+
+    // Increment click count
+    await prisma.url.update({
+      where: {
+        id: urlDoc.id,
+      },
+      data: {
+        clicks: {
+          increment: 1,
+        },
+      },
+    });
+
+    return res.redirect(urlDoc.url);
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Server Error",
+    });
+  }
 }
 
-
 async function deleteUrl(req, res) {
-    const { url } = req.body
-    console.log(url)
-    try {
-        const deletedUrl = await Url.deleteOne({url})
-        if(deletedUrl.deletedCount == 0) {
-            res.status(400).json({message: 'No such url found'})
-            return
-        }
-        res.status(200).json({message: `Url ${url} deleted`})
+  const { url } = req.body;
+
+  try {
+    const deleted = await prisma.url.deleteMany({
+      where: {
+        url,
+      },
+    });
+
+    if (deleted.count === 0) {
+      return res.status(404).json({
+        message: "No URL Found",
+      });
     }
-    catch(err) {
-        console.log(err)
-        res.status(500).json({message: 'Server Error'})
-    }
+
+    return res.status(200).json({
+      message: "URL Deleted Successfully",
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Server Error",
+    });
+  }
 }
 
 module.exports = {
-    createShortUrl,
-    redirectToOriginalUrl,
-    deleteUrl
-}
+  createShortUrl,
+  redirectToOriginalUrl,
+  deleteUrl,
+};
