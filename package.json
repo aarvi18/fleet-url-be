@@ -1,0 +1,31 @@
+{
+  "name": "fleet-url-be",
+  "version": "1.0.0",
+  "description": "Backend API for Fleet URL - URL Shortener",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js",
+    "build": "npm install"
+  },
+  "keywords": [
+    "url-shortener",
+    "express",
+    "nodejs",
+    "backend",
+    "api"
+  ],
+  "author": "Rakesh Kumar",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "mongoose": "^7.3.1",
+    "nanoid": "^3.0.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}
